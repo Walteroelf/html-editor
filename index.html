@@ -40,22 +40,30 @@
   html, body { height: 100%; margin: 0; }
   body { display: flex; flex-direction: column; font-size: 16px; background: var(--hg); color: var(--text); overscroll-behavior: none; }
 
-  .band { display: flex; height: 12px; flex: none; }
+  .band { display: flex; height: 6px; flex: none; }
   .band i { flex: 1; }
   .band i:nth-child(1){ background:var(--hellblau); } .band i:nth-child(2){ background:var(--blau); }
   .band i:nth-child(3){ background:var(--gruen); } .band i:nth-child(4){ background:var(--hellgruen); }
   .band i:nth-child(5){ background:var(--gelb); } .band i:nth-child(6){ background:var(--orange); }
   .band i:nth-child(7){ background:var(--silber); }
 
-  header { padding: var(--a-1) var(--a-2); background: var(--karte); border-bottom: var(--rand-breite) solid var(--linie);
-    display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-  h1 { margin: 0 6px 0 0; font-size: var(--gr-2); font-weight: 700; line-height: 1.15; }
+  header { position: relative; z-index: 8; padding: 4px var(--a-1); background: var(--karte); border-bottom: var(--rand-breite) solid var(--linie);
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  header .btn { min-height: 40px; padding: 2px 10px; font-size: 15px; }
+  h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
+  .luecke { flex: 1; }
   .gruppe { display: flex; align-items: center; gap: var(--a-1); flex-wrap: wrap; }
-  header label { color: var(--leise); }
-  header input[type=text], header select { font-size: 16px; padding: 6px 10px; min-height: var(--klein-hoehe);
+  #mehr summary { list-style: none; cursor: pointer; }
+  #mehr summary::-webkit-details-marker { display: none; }
+  #menue { position: absolute; right: var(--a-1); top: 100%; width: min(280px, calc(100vw - 16px)); max-height: calc(100vh - 80px); overflow: auto;
+    display: flex; flex-direction: column; gap: 6px; padding: var(--a-1); background: var(--karte);
+    border: var(--rand-breite) solid var(--rand); border-radius: var(--rundung); }
+  #menue .btn { justify-content: center; flex: none; }
+  #menue hr { width: 100%; margin: 2px 0; border: 0; border-top: var(--rand-breite) solid var(--linie); }
+  #menue label { color: var(--leise); }
+  #menue input[type=text], #menue select { font-size: 16px; padding: 4px 10px; min-height: 40px;
     border: var(--rand-breite) solid var(--rand); border-radius: var(--rundung); background: var(--karte); color: var(--text); }
-  header input[type=text] { width: 170px; }
-  header input::placeholder { color: var(--leise); }
+  #menue input::placeholder { color: var(--leise); }
   .btn { display: inline-flex; align-items: center; gap: 6px; font-size: 16px; padding: 6px 14px; min-height: var(--klein-hoehe);
     background: var(--karte); color: var(--text); border: var(--rand-breite) solid var(--rand); border-radius: var(--rundung); }
   .btn:active { transform: translateY(2px); }
@@ -98,7 +106,7 @@
 
   #projektName { font-weight: 700; max-width: 16em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   [hidden] { display: none !important; }
-  #start { position: fixed; inset: 12px 0 0 0; z-index: 10; overflow: auto; background: var(--hg); padding: var(--a-3) var(--a-2) 48px; }
+  #start { position: fixed; inset: 6px 0 0 0; z-index: 10; overflow: auto; background: var(--hg); padding: var(--a-3) var(--a-2) 48px; }
   .innen { max-width: 1000px; margin: 0 auto; }
   #start h2 { margin: 0 0 var(--a-1); font-size: var(--gr-3); line-height: 1.15; }
   #start p { margin: 0 0 var(--a-2); color: var(--leise); }
@@ -134,33 +142,37 @@
 </svg>
 <div class="band" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <header>
-  <div class="gruppe">
-    <h1>HTML-Editor</h1>
-    <button class="btn" id="btnProjekte"><svg class="symbol" aria-hidden="true"><use href="#i-ordner"/></svg>Meine Projekte</button>
-    <span id="projektName"></span>
-    <button class="btn primary" id="btnAlsProjekt">Als Projekt speichern</button>
-    <button class="btn" id="btnOeffnen" title="HTML-Datei laden">Öffnen</button>
-    <button class="btn" id="btnErsetzen" title="Den gesamten Code durch den Inhalt der Zwischenablage ersetzen">Code ersetzen</button>
-    <button class="btn" id="btnZurueck" title="Den vorherigen Code wiederherstellen" hidden>Ersetzen rückgängig</button>
-    <button class="btn" id="btnLeeren">Leeren</button>
-    <button class="btn" id="btnAnzeigen" title="Vorschau neu starten und anklicken (Strg/Cmd + Enter)"><svg class="symbol" aria-hidden="true"><use href="#i-anzeigen"/></svg>Anzeigen</button>
-    <button class="btn" id="btnVollbild" title="Vorschau im Vollbild (Esc beendet)"><svg class="symbol" aria-hidden="true"><use href="#i-vollbild"/></svg>Vollbild</button>
-    <button class="btn" id="btnTheme" title="Hell/Dunkel umschalten"><svg class="symbol" aria-hidden="true"><use href="#i-mond"/></svg>Dunkel</button>
-    <input type="file" id="datei" accept=".html,.htm,text/html,text/plain" hidden>
-  </div>
-  <div class="gruppe">
-    <label for="rand">Druckrand:</label>
-    <select id="rand">
+  <h1>HTML-Editor</h1>
+  <button class="btn" id="btnProjekte"><svg class="symbol" aria-hidden="true"><use href="#i-ordner"/></svg>Meine Projekte</button>
+  <span id="projektName"></span>
+  <button class="btn primary" id="btnAlsProjekt">Als Projekt speichern</button>
+  <span class="luecke"></span>
+  <button class="btn" id="btnZurueck" title="Den vorherigen Code wiederherstellen" hidden>Rückgängig</button>
+  <button class="btn" id="btnErsetzen" title="Den gesamten Code durch den Inhalt der Zwischenablage ersetzen">Code ersetzen</button>
+  <button class="btn" id="btnAnzeigen" title="Vorschau neu starten und anklicken (Strg/Cmd + Enter)"><svg class="symbol" aria-hidden="true"><use href="#i-anzeigen"/></svg>Anzeigen</button>
+  <button class="btn" id="btnVollbild" title="Vorschau im Vollbild (Esc beendet)"><svg class="symbol" aria-hidden="true"><use href="#i-vollbild"/></svg>Vollbild</button>
+  <details id="mehr">
+    <summary class="btn">Mehr ▾</summary>
+    <div id="menue">
+      <button class="btn" id="btnOeffnen" title="HTML-Datei laden">Öffnen</button>
+      <button class="btn" id="btnLeeren">Leeren</button>
+      <button class="btn" id="btnTheme" title="Hell/Dunkel umschalten"><svg class="symbol" aria-hidden="true"><use href="#i-mond"/></svg>Dunkel</button>
+      <hr>
+      <input type="text" id="dateiname" placeholder="Dateiname (optional)">
+      <button class="btn" id="btnSpeichern">Als Datei speichern</button>
+      <hr>
+      <label for="rand">Druckrand</label>
+      <select id="rand">
       <option value="10">10 mm</option><option value="15">15 mm</option>
       <option value="20" selected>20 mm</option><option value="25">25 mm</option><option value="30">30 mm</option>
     </select>
-    <select id="ausrichtung" aria-label="Ausrichtung">
+      <select id="ausrichtung" aria-label="Ausrichtung">
       <option value="portrait" selected>A4 hoch</option><option value="landscape">A4 quer</option>
     </select>
-    <input type="text" id="dateiname" placeholder="Dateiname (optional)">
-    <button class="btn" id="btnSpeichern">Als Datei speichern</button>
-    <button class="btn" id="btnDrucken">Drucken</button>
-  </div>
+      <button class="btn" id="btnDrucken">Drucken</button>
+      <input type="file" id="datei" accept=".html,.htm,text/html,text/plain" hidden>
+    </div>
+  </details>
 </header>
 
 <main id="main">
@@ -449,6 +461,14 @@
       store.set('html-editor:anteil', anteil);
     }
   });
+
+  // ---------- Menü „Mehr“ schließt sich von selbst ----------
+  const mehr = $('mehr');
+  const menueZu = () => { mehr.open = false; };
+  document.addEventListener('click', e => { if (!mehr.contains(e.target) || e.target.closest('#menue button')) menueZu(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') menueZu(); });
+  window.addEventListener('blur', () => { if (document.activeElement === vorschau) menueZu(); });
+  $('btnProjekte').addEventListener('click', menueZu);
 
   // ---------- Meine Projekte ----------
   const K_PROJEKTE = 'html-editor:projekte', K_AKTUELL = 'html-editor:aktuell', K_ENTWURF = 'html-editor:code';
