@@ -140,6 +140,8 @@
     <span id="projektName"></span>
     <button class="btn primary" id="btnAlsProjekt">Als Projekt speichern</button>
     <button class="btn" id="btnOeffnen" title="HTML-Datei laden">Öffnen</button>
+    <button class="btn" id="btnErsetzen" title="Den gesamten Code durch den Inhalt der Zwischenablage ersetzen">Code ersetzen</button>
+    <button class="btn" id="btnZurueck" title="Den vorherigen Code wiederherstellen" hidden>Ersetzen rückgängig</button>
     <button class="btn" id="btnLeeren">Leeren</button>
     <button class="btn" id="btnAnzeigen" title="Vorschau neu starten und anklicken (Strg/Cmd + Enter)"><svg class="symbol" aria-hidden="true"><use href="#i-anzeigen"/></svg>Anzeigen</button>
     <button class="btn" id="btnVollbild" title="Vorschau im Vollbild (Esc beendet)"><svg class="symbol" aria-hidden="true"><use href="#i-vollbild"/></svg>Vollbild</button>
@@ -318,6 +320,31 @@
     code.value = ''; geaendert(); vorschauAktualisieren();
   };
 
+  // ---------- Gesamten Code aus der Zwischenablage ersetzen ----------
+  let vorher = null;
+  function codeSetzen(text) { code.value = text; code.scrollTop = code.scrollLeft = 0; geaendert(); }
+  // Falls der Browser das Lesen nicht erlaubt: alles markieren, dann überschreibt Einsetzen den ganzen Code
+  function vonHand() {
+    alert('Die Zwischenablage konnte nicht gelesen werden. Nach „OK“ ist der ganze Code markiert: Jetzt „Einsetzen“ wählen (oder Strg/Cmd + V).');
+    code.focus(); code.select();
+  }
+  $('btnErsetzen').onclick = async () => {
+    const projektVorher = aktuell;
+    let text;
+    try { text = await navigator.clipboard.readText(); } catch (e) { vonHand(); return; }
+    if (aktuell !== projektVorher) return;
+    if (!text.trim()) { alert('Die Zwischenablage ist leer. Bitte zuerst den neuen Code kopieren.'); return; }
+    if (text === code.value) { alert('Dieser Code steht bereits im Editor.'); return; }
+    vorher = code.value;
+    codeSetzen(text);
+    $('btnZurueck').hidden = false;
+  };
+  $('btnZurueck').onclick = () => {
+    if (vorher === null) return;
+    codeSetzen(vorher);
+    vorher = null; $('btnZurueck').hidden = true;
+  };
+
   $('btnDrucken').onclick = () => {
     if (!code.value.trim()) { alert('Es gibt noch nichts zu drucken. Bitte zuerst HTML-Code einfügen.'); return; }
     vorschauAktualisieren();
@@ -467,6 +494,7 @@
   function waehle(id) {
     clearTimeout(timer);
     aktuell = id; store.set(K_AKTUELL, id);
+    vorher = null; $('btnZurueck').hidden = true;
     const pr = aktuellesProjekt();
     code.value = pr ? pr.code : (store.get(K_ENTWURF) || '');
     dateiname.value = pr ? pr.name : ''; store.set('html-editor:dateiname', dateiname.value);
