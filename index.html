@@ -98,16 +98,17 @@
 
   #projektName { font-weight: 700; max-width: 16em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   [hidden] { display: none !important; }
-  #start { position: fixed; inset: 12px 0 0 0; z-index: 10; overflow: auto; background: var(--bg); padding: 24px 16px 48px; }
+  #start { position: fixed; inset: 12px 0 0 0; z-index: 10; overflow: auto; background: var(--hg); padding: var(--a-3) var(--a-2) 48px; }
   .innen { max-width: 1000px; margin: 0 auto; }
-  #start h2 { margin: 0 0 6px; font: 800 30px/1.15 var(--anzeige); }
-  #start p { margin: 0 0 16px; color: var(--muted); }
-  #kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; margin: 20px 0; }
-  .kachel { background: var(--panel); border: 3px solid var(--rand); border-top: 12px solid var(--blau); border-radius: var(--radius);
-    padding: 12px; display: flex; flex-direction: column; gap: 10px; }
-  .kachel h3 { margin: 0; font: 800 20px/1.2 var(--anzeige); overflow-wrap: anywhere; }
-  .kachel .btn.primary { min-height: 56px; font-size: 18px; }
-  .kachel .gruppe .btn { flex: 1; font-size: 14px; padding: 4px 8px; }
+  #start h2 { margin: 0 0 var(--a-1); font-size: var(--gr-3); line-height: 1.15; }
+  #start p { margin: 0 0 var(--a-2); color: var(--leise); }
+  #kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: var(--a-2); margin: var(--a-3) 0; }
+  .kachel { background: var(--karte); border: var(--rand-breite) solid var(--linie); border-top: 12px solid var(--hellblau);
+    border-radius: var(--rundung); padding: var(--a-2); display: flex; flex-direction: column; gap: var(--a-2); }
+  .kachel h3 { margin: 0; font-size: var(--gr-2); line-height: 1.2; overflow-wrap: anywhere; }
+  .kachel .btn { justify-content: center; }
+  .kachel .btn.primary { min-height: var(--knopf-hoehe); font-size: var(--gr-1); }
+  .kachel .gruppe .btn { flex: 1; padding: 4px 8px; }
 
   @media (max-width: 700px) {
     main { flex-direction: column; }
@@ -124,6 +125,7 @@
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-ordner" viewBox="0 0 24 24"><path d="M3 6.5h6l2 2.5h10v10.500H3z"/></symbol>
   <symbol id="i-anzeigen" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
   <symbol id="i-vollbild" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
   <symbol id="i-mond" viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></symbol>
@@ -134,7 +136,7 @@
 <header>
   <div class="gruppe">
     <h1>HTML-Editor</h1>
-    <button class="btn" id="btnProjekte">📁 Meine Projekte</button>
+    <button class="btn" id="btnProjekte"><svg class="symbol" aria-hidden="true"><use href="#i-ordner"/></svg>Meine Projekte</button>
     <span id="projektName"></span>
     <button class="btn primary" id="btnAlsProjekt">Als Projekt speichern</button>
     <button class="btn" id="btnOeffnen" title="HTML-Datei laden">Öffnen</button>
@@ -518,10 +520,12 @@
           }
         })
       );
-      k.append(h, knopf('▶ Starten', ' primary', () => {
+      const los = knopf('', ' primary', () => {
         waehle(pr.id); zeigeEditor(); anzeigen();
         if (code.value.trim()) { zurueckZurListe = true; vollbildStart(); }
-      }), g);
+      });
+      los.innerHTML = '<svg class="symbol" aria-hidden="true"><use href="#i-anzeigen"/></svg>Starten';
+      k.append(h, los, g);
       kacheln.appendChild(k);
     });
   }
