@@ -96,6 +96,19 @@
     border: 6px dashed var(--dunkelblau); }
   main.drag #drop { display: flex; }
 
+  #projektName { font-weight: 700; max-width: 16em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  [hidden] { display: none !important; }
+  #start { position: fixed; inset: 12px 0 0 0; z-index: 10; overflow: auto; background: var(--bg); padding: 24px 16px 48px; }
+  .innen { max-width: 1000px; margin: 0 auto; }
+  #start h2 { margin: 0 0 6px; font: 800 30px/1.15 var(--anzeige); }
+  #start p { margin: 0 0 16px; color: var(--muted); }
+  #kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; margin: 20px 0; }
+  .kachel { background: var(--panel); border: 3px solid var(--rand); border-top: 12px solid var(--blau); border-radius: var(--radius);
+    padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .kachel h3 { margin: 0; font: 800 20px/1.2 var(--anzeige); overflow-wrap: anywhere; }
+  .kachel .btn.primary { min-height: 56px; font-size: 18px; }
+  .kachel .gruppe .btn { flex: 1; font-size: 14px; padding: 4px 8px; }
+
   @media (max-width: 700px) {
     main { flex-direction: column; }
     #trenner { width: auto; height: 12px; cursor: row-resize; }
@@ -103,7 +116,7 @@
       border: 0; border-top: 2px solid var(--dunkelblau); border-bottom: 2px solid var(--dunkelblau); }
   }
   @media print {
-    .band, header, #editor, #trenner { display: none; }
+    .band, header, #editor, #trenner, #start { display: none; }
     main { display: block; }
     #vorschau { width: 100%; height: 100vh; }
   }
@@ -121,6 +134,9 @@
 <header>
   <div class="gruppe">
     <h1>HTML-Editor</h1>
+    <button class="btn" id="btnProjekte">📁 Meine Projekte</button>
+    <span id="projektName"></span>
+    <button class="btn primary" id="btnAlsProjekt">Als Projekt speichern</button>
     <button class="btn" id="btnOeffnen" title="HTML-Datei laden">Öffnen</button>
     <button class="btn" id="btnLeeren">Leeren</button>
     <button class="btn" id="btnAnzeigen" title="Vorschau neu starten und anklicken (Strg/Cmd + Enter)"><svg class="symbol" aria-hidden="true"><use href="#i-anzeigen"/></svg>Anzeigen</button>
@@ -138,7 +154,7 @@
       <option value="portrait" selected>A4 hoch</option><option value="landscape">A4 quer</option>
     </select>
     <input type="text" id="dateiname" placeholder="Dateiname (optional)">
-    <button class="btn primary" id="btnSpeichern">Speichern</button>
+    <button class="btn" id="btnSpeichern">Als Datei speichern</button>
     <button class="btn" id="btnDrucken">Drucken</button>
   </div>
 </header>
@@ -158,6 +174,21 @@
   <div id="drop">HTML-Datei hier ablegen</div>
 </main>
 
+<section id="start" aria-labelledby="startTitel">
+  <div class="innen">
+    <h2 id="startTitel">Meine Projekte</h2>
+    <p>Die Projekte werden nur in diesem Browser gespeichert. Sichere die Sammlung ab und zu als Datei.</p>
+    <div class="gruppe">
+      <button class="btn primary" id="btnNeu">+ Neues Projekt</button>
+      <button class="btn" id="btnEditor">Ohne Projekt zum Editor</button>
+      <button class="btn" id="btnSichern">Sammlung sichern</button>
+      <button class="btn" id="btnLaden">Sammlung laden</button>
+      <input type="file" id="sammlung" accept=".json,application/json" hidden>
+    </div>
+    <div id="kacheln"></div>
+  </div>
+</section>
+
 <script>
 (function () {
   const $ = id => document.getElementById(id);
@@ -169,7 +200,7 @@
   // ---------- Speicher (localStorage, fehlertolerant) ----------
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
-    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+    set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
   };
 
   // ---------- Syntax-Highlighting ----------
@@ -235,8 +266,11 @@
   const vbEnde = $('vbEnde');
   const nativ = vorschau.requestFullscreen || vorschau.webkitRequestFullscreen;
   const imVollbild = () => document.fullscreenElement === vorschau || document.webkitFullscreenElement === vorschau || document.body.classList.contains('vollbild');
+  let zurueckZurListe = false;
   function vollbildEnde() {
+    const behelfAktiv = document.body.classList.contains('vollbild');
     document.body.classList.remove('vollbild');
+    if (behelfAktiv && zurueckZurListe) zeigeStart();
     if (document.fullscreenElement) document.exitFullscreen();
     else if (document.webkitFullscreenElement) document.webkitExitFullscreen();
   }
@@ -255,11 +289,13 @@
   $('btnVollbild').onclick = () => imVollbild() ? vollbildEnde() : vollbildStart();
   vbEnde.onclick = vollbildEnde;
   ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev =>
-    document.addEventListener(ev, () => { if (imVollbild()) fokusInVorschau(); }));
+    document.addEventListener(ev, () => {
+      if (imVollbild()) fokusInVorschau(); else if (zurueckZurListe) zeigeStart();
+    }));
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('vollbild')) vollbildEnde(); });
   function geaendert() {
     render();
-    store.set('html-editor:code', code.value);
+    codeSpeichern();
     clearTimeout(timer); timer = setTimeout(vorschauAktualisieren, 150);
   }
   code.addEventListener('input', geaendert);
@@ -313,6 +349,8 @@
     if (!f) return;
     const r = new FileReader();
     r.onload = () => {
+      const pr = aktuellesProjekt();
+      if (pr && code.value.trim() && !confirm('Die Datei ersetzt den Inhalt des Projekts „' + pr.name + '“. Fortfahren?')) return;
       code.value = String(r.result); geaendert(); vorschauAktualisieren();
       dateiname.value = f.name.replace(/\.html?$/i, ''); store.set('html-editor:dateiname', dateiname.value);
     };
@@ -323,12 +361,13 @@
 
   let dragZaehler = 0;
   const hatDatei = e => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
-  window.addEventListener('dragenter', e => { if (hatDatei(e)) { e.preventDefault(); dragZaehler++; main.classList.add('drag'); } });
+  window.addEventListener('dragenter', e => { if (hatDatei(e)) { e.preventDefault(); if (!start.hidden) return; dragZaehler++; main.classList.add('drag'); } });
   window.addEventListener('dragleave', e => { if (hatDatei(e) && --dragZaehler <= 0) { dragZaehler = 0; main.classList.remove('drag'); } });
   window.addEventListener('dragover', e => { if (hatDatei(e)) e.preventDefault(); });
   window.addEventListener('drop', e => {
     if (!hatDatei(e)) return;
     e.preventDefault(); dragZaehler = 0; main.classList.remove('drag');
+    if (!start.hidden) return;
     dateiLaden(e.dataTransfer.files[0]);
   });
 
@@ -382,10 +421,157 @@
     }
   });
 
+  // ---------- Meine Projekte ----------
+  const K_PROJEKTE = 'html-editor:projekte', K_AKTUELL = 'html-editor:aktuell', K_ENTWURF = 'html-editor:code';
+  const start = $('start'), kacheln = $('kacheln');
+  let projekte = [], aktuell = store.get(K_AKTUELL) || '', gewarnt = false;
+  const roh = store.get(K_PROJEKTE);
+  const gueltig = p => p && typeof p.name === 'string' && typeof p.code === 'string';
+  try {
+    const liste = JSON.parse(roh || '[]');
+    if (!Array.isArray(liste)) throw new Error();
+    projekte = liste.filter(gueltig);
+  } catch (e) { store.set(K_PROJEKTE + ':defekt', roh); }
+
+  const neueId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const aktuellesProjekt = () => projekte.find(p => p.id === aktuell);
+  const speicherFehler = () => alert('Speichern nicht möglich: Der Browser-Speicher ist voll oder gesperrt. Bitte den Code als Datei sichern.');
+  // Liste nur übernehmen, wenn sie wirklich gespeichert wurde
+  function listeSpeichern(neu) {
+    if (!store.set(K_PROJEKTE, JSON.stringify(neu))) { speicherFehler(); return false; }
+    projekte = neu; return true;
+  }
+  function codeSpeichern() {
+    const pr = aktuellesProjekt();
+    let ok;
+    if (pr) { pr.code = code.value; ok = store.set(K_PROJEKTE, JSON.stringify(projekte)); }
+    else ok = store.set(K_ENTWURF, code.value);
+    if (!ok && !gewarnt) { gewarnt = true; speicherFehler(); }
+  }
+  function freierName(name, liste) {
+    let n = name, i = 2;
+    while (liste.some(p => p.name === n)) n = name + ' (' + i++ + ')';
+    return n;
+  }
+  function nameErfragen(frage, vorgabe) {
+    const n = prompt(frage, vorgabe || '');
+    return n === null ? '' : n.trim().slice(0, 80);
+  }
+  function kopfAktualisieren() {
+    const pr = aktuellesProjekt();
+    $('projektName').textContent = pr ? 'Projekt: ' + pr.name : 'Ohne Projekt';
+    $('btnAlsProjekt').hidden = !!pr;
+  }
+  function waehle(id) {
+    clearTimeout(timer);
+    aktuell = id; store.set(K_AKTUELL, id);
+    const pr = aktuellesProjekt();
+    code.value = pr ? pr.code : (store.get(K_ENTWURF) || '');
+    dateiname.value = pr ? pr.name : ''; store.set('html-editor:dateiname', dateiname.value);
+    code.scrollTop = code.scrollLeft = 0;
+    render(); kopfAktualisieren();
+  }
+  function zeigeEditor() {
+    start.hidden = true;
+    document.querySelector('header').inert = false; main.inert = false;
+  }
+  function zeigeStart() {
+    zurueckZurListe = false;
+    clearTimeout(timer);
+    vorschau.srcdoc = '';   // laufendes Projekt beenden (Ton, Timer)
+    document.querySelector('header').inert = true; main.inert = true;
+    start.hidden = false;
+    zeichneListe();
+  }
+  function knopf(text, klasse, aktion) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn' + klasse; b.textContent = text; b.onclick = aktion;
+    return b;
+  }
+  function zeichneListe() {
+    kacheln.textContent = '';
+    if (!projekte.length) {
+      const leer = document.createElement('p');
+      leer.textContent = 'Noch keine Projekte. Tippe auf „+ Neues Projekt“.';
+      kacheln.appendChild(leer);
+    }
+    projekte.slice().sort((a, b) => a.name.localeCompare(b.name, 'de')).forEach(pr => {
+      const k = document.createElement('article'); k.className = 'kachel';
+      const h = document.createElement('h3'); h.textContent = pr.name;
+      const g = document.createElement('div'); g.className = 'gruppe';
+      g.append(
+        knopf('Bearbeiten', '', () => { waehle(pr.id); zeigeEditor(); vorschauAktualisieren(); }),
+        knopf('Umbenennen', '', () => {
+          const n = nameErfragen('Neuer Name:', pr.name);
+          if (!n || n === pr.name) return;
+          const name = freierName(n, projekte.filter(p => p.id !== pr.id));
+          if (listeSpeichern(projekte.map(p => p.id === pr.id ? Object.assign({}, p, { name }) : p))) {
+            if (aktuell === pr.id) waehle(pr.id);
+            zeichneListe();
+          }
+        }),
+        knopf('Löschen', '', () => {
+          if (!confirm('Projekt „' + pr.name + '“ endgültig löschen?')) return;
+          if (listeSpeichern(projekte.filter(p => p.id !== pr.id))) {
+            if (aktuell === pr.id) waehle('');
+            zeichneListe();
+          }
+        })
+      );
+      k.append(h, knopf('▶ Starten', ' primary', () => {
+        waehle(pr.id); zeigeEditor(); anzeigen();
+        if (code.value.trim()) { zurueckZurListe = true; vollbildStart(); }
+      }), g);
+      kacheln.appendChild(k);
+    });
+  }
+  function projektAnlegen(inhalt) {
+    const n = nameErfragen('Name des neuen Projekts:');
+    if (!n) return false;
+    const pr = { id: neueId(), name: freierName(n, projekte), code: inhalt };
+    if (!listeSpeichern(projekte.concat(pr))) return false;
+    waehle(pr.id); return true;
+  }
+  $('btnProjekte').onclick = zeigeStart;
+  $('btnNeu').onclick = () => { if (projektAnlegen('')) { zeigeEditor(); vorschauAktualisieren(); code.focus(); } };
+  $('btnAlsProjekt').onclick = () => {
+    // Der Entwurf wandert ins Projekt
+    if (projektAnlegen(code.value)) store.set(K_ENTWURF, '');
+  };
+  $('btnEditor').onclick = () => { waehle(''); zeigeEditor(); vorschauAktualisieren(); };
+
+  $('btnSichern').onclick = () => {
+    if (!projekte.length) { alert('Es gibt noch keine Projekte zum Sichern.'); return; }
+    const daten = JSON.stringify({ app: 'html-editor', version: 1, projekte }, null, 2);
+    const url = URL.createObjectURL(new Blob([daten], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = 'meine-projekte.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  $('btnLaden').onclick = () => $('sammlung').click();
+  $('sammlung').onchange = e => {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      let neu;
+      try { neu = JSON.parse(r.result).projekte.filter(gueltig); } catch (x) { neu = null; }
+      if (!neu || !neu.length) { alert('Diese Datei enthält keine Projekte.'); return; }
+      if (!confirm(neu.length + ' Projekt(e) aus der Datei laden? Der Code darin wird beim Starten ausgeführt, lade nur Dateien, denen du vertraust.')) return;
+      const liste = projekte.slice();
+      neu.forEach(p => {
+        if (liste.some(q => q.name === p.name && q.code === p.code)) return;
+        liste.push({ id: neueId(), name: freierName(p.name, liste), code: p.code });
+      });
+      if (listeSpeichern(liste)) zeichneListe();
+    };
+    r.readAsText(f);
+  };
+
   // ---------- Start ----------
-  const gespeichert = store.get('html-editor:code');
-  if (gespeichert !== null) code.value = gespeichert;
-  render(); vorschauAktualisieren();
+  waehle(aktuellesProjekt() ? aktuell : '');
+  zeigeStart();
 })();
 </script>
 </body>

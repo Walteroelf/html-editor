@@ -4,7 +4,8 @@ Kleiner HTML-Editor mit Live-Vorschau für den Unterricht: Code links einfügen 
 
 ## Funktionen
 
-- **Live-Vorschau** rechts neben dem Editor
+- **Meine Projekte**: Startbildschirm mit eigenen Projekten (starten, bearbeiten, umbenennen, löschen), Sammlung als Datei sichern und laden
+- **Live-Vorschau** rechts neben dem Editor, **Vollbild** und **Anzeigen** mit Fokus in der Vorschau
 - **Syntax-Highlighting** (Tags, Attribute, Werte, Kommentare) und **Zeilennummern**
 - **Automatisches Merken** im Browser (`localStorage`): Code, Dateiname, Druckrand, Ausrichtung, Dunkelmodus und Trennerposition
 - **Datei laden** über „Öffnen“ oder per Drag & Drop
